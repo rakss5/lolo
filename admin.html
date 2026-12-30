@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin</title>
+    <style>
+        *{box-sizing:border-box}
+        body{
+            margin:0;
+            min-height:100vh;
+            background:#0f172a;
+            font-family:Arial,sans-serif;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            color:#fff;
+        }
+        .box{
+            background:#1e293b;
+            border-radius:16px;
+            padding:24px;
+            width:90%;
+            max-width:340px;
+            text-align:center;
+        }
+        h2{margin:0 0 8px;font-size:20px}
+        p{margin:0 0 18px;color:#94a3b8;font-size:14px;line-height:1.4}
+        #fcBtn{
+            width:100%;
+            padding:14px;
+            border:none;
+            border-radius:10px;
+            background:#dc2626;
+            color:#fff;
+            font-size:16px;
+            font-weight:bold;
+            cursor:pointer;
+        }
+        #fcBtn:disabled{opacity:.5;cursor:not-allowed}
+        #status{margin-top:14px;min-height:20px;color:#94a3b8;font-size:14px}
+    </style>
+</head>
+<body>
+<div class="box">
+    <h2>Full Clear</h2>
+    <p>Messages, statuses আর সব media file মুছে যাবে।</p>
+    <button id="fcBtn" type="button">FC — All Clear</button>
+    <div id="status"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+(function () {
+    const SUPABASE_URL = 'https://zphufvybtpkwcjioyycw.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_IHRCG6lycDBGowoDwRfXaQ_HSJvwVST';
+    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const fcBtn = document.getElementById('fcBtn');
+    const statusEl = document.getElementById('status');
+
+    fcBtn.addEventListener('click', async function () {
+        if (!confirm('⚠️ WARNING: This will delete ALL messages, statuses AND all media files from Storage! Are you sure?')) {
+            return;
+        }
+
+        fcBtn.disabled = true;
+        statusEl.textContent = 'Clearing...';
+
+        try {
+            const { error: messagesError } = await supabase.from('messages').delete().neq('id', 0);
+            const { error: statusesError } = await supabase.from('statuses').delete().neq('id', 0);
+
+            try {
+                const { data: folders, error: listError } = await supabase.storage
+                    .from('media')
+                    .list('', { limit: 100 });
+
+                if (listError) {
+                    console.error('Error listing folders:', listError);
+                } else if (folders && folders.length > 0) {
+                    for (const folder of folders) {
+                        const { data: files } = await supabase.storage
+                            .from('media')
+                            .list(folder.name, { limit: 1000 });
+
+                        if (files && files.length > 0) {
+                            const filePaths = files.map(file => `${folder.name}/${file.name}`);
+                            await supabase.storage.from('media').remove(filePaths);
+                        }
+                    }
+                }
+
+                const { data: rootFiles } = await supabase.storage
+                    .from('media')
+                    .list('', { limit: 1000 });
+
+                if (rootFiles && rootFiles.length > 0) {
+                    const rootFilePaths = rootFiles
+                        .filter(f => f.id)
+                        .map(f => f.name);
+
+                    if (rootFilePaths.length > 0) {
+                        await supabase.storage.from('media').remove(rootFilePaths);
+                    }
+                }
+            } catch (storageError) {
+                console.error('Storage clear error:', storageError);
+            }
+
+            if (!messagesError && !statusesError) {
+                statusEl.textContent = 'All messages, statuses and media files cleared!';
+            } else {
+                statusEl.textContent = 'Error clearing data';
+            }
+        } finally {
+            fcBtn.disabled = false;
+        }
+    });
+})();
+</script>
+</body>
+</html>
