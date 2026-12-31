@@ -514,6 +514,12 @@ document.addEventListener('DOMContentLoaded', function() {
         div.className = `msg ${isOwn ? 'own' : ''}`;
         div.dataset.id = msg.id;
         
+        /*
+           ============================================================
+           EDIT / DELETE MENU (own message long-press) - DISABLED
+           user er request e ei code comment kora hoyeche.
+           Abar chaile opening (slash-star) ar closing (star-slash) line dutoi muche dile kaj korbe.
+           ============================================================
         let pressTimer;
         if (isOwn) {
             div.addEventListener('touchstart', startPress, { passive: true });
@@ -600,6 +606,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
             }
         }
+        */
         
         let content = `<strong style="color:${colors[msg.username] || '#fff'};">${msg.username}</strong><br>`;
         
